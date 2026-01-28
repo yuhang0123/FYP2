@@ -1,0 +1,29 @@
+# --- macOS System Files ---
+.DS_Store
+.AppleDouble
+.LSOverride
+**/._*
+
+# --- Python & Environment ---
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+env/
+.env
+.ipynb_checkpoints/
+
+# --- AI & YOLO Specific ---
+# Ignore the actual images/labels keep in Drive or locally
+ai_engine/datasets/
+ai_engine/runs/
+
+# Ignore the large weights files (only want the final ones)
+# Comment the next line out if you want to push specific small models
+*.pt
+!ai_engine/models/*.pt
+
+# --- IDEs & Misc ---
+.vscode/
+.idea/
+*.log
