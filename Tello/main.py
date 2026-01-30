@@ -5,9 +5,38 @@ import time
 import cv2
 from djitellopy import tello
 import asyncio
+import sys 
+import os
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from ai_engine.src.detector import AIDetector
 
 # create FastAPI application instance
 app = FastAPI()
+
+# --- AI Engine Setup ---
+ai_dev = None
+
+def initialize_ai():
+    """Initialize AI detector with proper error handling"""
+    global ai_dev
+    try:
+        # Resolve model path
+        model_path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "ai_engine", "src", "yolo11n.pt"
+        )
+        if not os.path.exists(model_path):
+            print(f"Warning: Model file not found at {model_path}")
+            return False
+        
+        ai_dev = AIDetector(model_path=model_path)
+        print(f"AI Engine initialized successfully")
+        return True
+    except Exception as e:
+        print(f"Failed to initialize AI Engine: {e}")
+        ai_dev = None
+        return False
 
 # --- Tello Drone Setup ---
 drone = tello.Tello()  # create Tello instance
@@ -20,6 +49,7 @@ shutdown_event = threading.Event()  # Used for graceful shutdown
 battery_level = 0
 damage_status = "OK"  # Placeholder
 health_status = "Unknown"
+emergency_status = "Clear"
 
 # --- Connect and start video stream ---
 def connect_drone():
@@ -95,6 +125,7 @@ async def websocket_status(websocket: WebSocket):
                     "battery": battery_level,
                     "damage": damage_status,
                     "health": health_status,
+                    "emergency": emergency_status,
                     "timestamp": time.time()
                 }
             await websocket.send_json(data)
@@ -104,16 +135,40 @@ async def websocket_status(websocket: WebSocket):
 
 # --- Video Streaming (MJPEG) ---
 def gen_video_stream():
+    global emergency_status
     with drone_lock:
-        cap = cv2.VideoCapture('udp://0.0.0.0:11111', cv2.CAP_FFMPEG)
+        # cap = cv2.VideoCapture('udp://0.0.0.0:11111', cv2.CAP_FFMPEG)
+        cap = cv2.VideoCapture(0)  # For testing with webcam
     try:
         while not shutdown_event.is_set():
             ret, frame = cap.read()
             if not ret:
                 continue
 
-            # read frame and encode as JPEG
-            _, jpeg = cv2.imencode('.jpg', frame)
+            # Process frame with AI if available
+            if ai_dev is not None:
+                try:
+                    processed_frame, count = ai_dev.process_frame(frame)
+                    
+                    # Validate processed frame
+                    if processed_frame is None:
+                        processed_frame = frame
+                    
+                    # Update status if you find someone
+                    if count > 0:
+                        emergency_status = f"EMERGENCY: {count} People Detected"
+                    else:
+                        emergency_status = "Clear"
+                    
+                    frame_to_stream = processed_frame
+                except Exception as e:
+                    print(f"AI processing error: {e}")
+                    frame_to_stream = frame
+            else:
+                frame_to_stream = frame
+
+            # Encode and stream the frame
+            _, jpeg = cv2.imencode('.jpg', frame_to_stream)
             yield (b'--frame\r\nContent-Type: image/jpeg\r\n\r\n' + jpeg.tobytes() + b'\r\n')
     finally:
         cap.release()
@@ -124,6 +179,7 @@ def video_stream():
 
 @app.on_event("startup")
 def startup_event():
+    initialize_ai()
     connect_drone()
 
 @app.on_event("shutdown")
@@ -140,6 +196,6 @@ def shutdown_event_handler():
 if __name__ == "__main__":
     import uvicorn
     try:
-        uvicorn.run("main:app", host="0.0.0.0", port=8500, reload=True)
+        uvicorn.run("main:app", host="0.0.0.0", port=8500, reload=False)
     finally:
         shutdown_event.set()
