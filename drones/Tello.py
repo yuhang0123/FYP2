@@ -49,7 +49,7 @@ class TelloDrone(DroneController):
             self.drone.move_up(50)
             time.sleep(1)
 
-            self.drone.move_forward(20)
+            # self.drone.move_forward(20)
             time.sleep(1)
 
         thread = threading.Thread(target=self._movement_loop, daemon=True)
@@ -62,7 +62,7 @@ class TelloDrone(DroneController):
         cycles = 5
         steps = 10
         move_distance = 30
-        yaw_angle = 5
+        # yaw_angle = 5
 
         for _ in range(cycles):
 
@@ -76,7 +76,7 @@ class TelloDrone(DroneController):
                 try:
                     with self.drone_lock:
                         self.drone.move_right(move_distance)
-                        self.drone.rotate_counter_clockwise(yaw_angle)
+                        # self.drone.rotate_counter_clockwise(yaw_angle)
                 except Exception:
                     return
                 time.sleep(0.2)
@@ -88,7 +88,7 @@ class TelloDrone(DroneController):
                 try:
                     with self.drone_lock:
                         self.drone.move_left(move_distance)
-                        self.drone.rotate_clockwise(yaw_angle)
+                        # self.drone.rotate_clockwise(yaw_angle)
                 except Exception:
                     return
                 time.sleep(0.2)
