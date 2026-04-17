@@ -1,12 +1,19 @@
 from contextlib import asynccontextmanager
 from drones.Tello import TelloDrone
 
+import signal
 import threading
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 import time
 
 tello_drone = TelloDrone()
+
+def _handle_sigint(_sig, _frame):
+    tello_drone.shutdown_event.set()
+
+signal.signal(signal.SIGINT, _handle_sigint)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -26,6 +33,14 @@ async def lifespan(app: FastAPI):
     tello_drone.shutdown_event.set()
 
 app = FastAPI(lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 # @app.on_event("startup")
