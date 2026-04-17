@@ -18,6 +18,9 @@ class TelloDrone(DroneController):
         self.frame_queue = queue.Queue(maxsize=5)
         self.result_queue = queue.Queue(maxsize=5)
 
+    def get_battery(self):
+        return self.drone.get_battery()
+
     def connect(self):
         with self.drone_lock:
             for attempt in range(3):

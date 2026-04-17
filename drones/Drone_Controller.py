@@ -18,6 +18,9 @@ class DroneController:
         )
         thread.start()
 
+    def get_battery(self):
+        raise NotImplementedError
+
     def poll_status(self):
         """
         Function to poll the drone for battery and health status periodically.
@@ -34,7 +37,7 @@ class DroneController:
             except Exception as e:
                 self.health_status = f"Error: {e}"
 
-            time.sleep(5)
+            self.shutdown_event.wait(timeout=5)
 
     def get_status(self):
         return {
