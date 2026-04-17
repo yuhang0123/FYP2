@@ -46,7 +46,7 @@ class TelloDrone(DroneController):
             time.sleep(5)
             self.drone.takeoff()
 
-            self.drone.move_up(50)
+            # self.drone.move_up(50)
             time.sleep(1)
 
             # self.drone.move_forward(20)
