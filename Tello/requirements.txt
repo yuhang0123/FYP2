@@ -1,4 +1,0 @@
-fastapi
-uvicorn
-djitellopy
-opencv-python-headless

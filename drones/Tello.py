@@ -1,10 +1,8 @@
-import os
 import threading
 import time
 import cv2
 from djitellopy import tello
 from .Drone_Controller import DroneController
-from ai.person_detector import PersonDetector
 import queue
 
 class TelloDrone(DroneController):
@@ -16,7 +14,6 @@ class TelloDrone(DroneController):
         self.frame_count = 0
         self.prev_gray = None
         self.motion_timeout = 0
-        # self.detector = PersonDetector()
 
         self.frame_queue = queue.Queue(maxsize=5)
         self.result_queue = queue.Queue(maxsize=5)
@@ -48,23 +45,23 @@ class TelloDrone(DroneController):
                 print("Battery too low for takeoff.")
                 return
             
-        #     time.sleep(5)
-        #     self.drone.takeoff()
+            time.sleep(5)
+            self.drone.takeoff()
 
-        #     # Raise up
-        #     self.drone.move_up(50)  # Move up 50cm (adjust as needed)
-        #     time.sleep(1)
+            # Raise up
+            self.drone.move_up(50)  # Move up 50cm (adjust as needed)
+            time.sleep(1)
             
-        #     # Pitch forward to incline camera downwards
-        #     self.drone.move_forward(20)  # Move forward a bit to pitch down
-        #     time.sleep(1)
+            # Pitch forward to incline camera downwards
+            self.drone.move_forward(20)  # Move forward a bit to pitch down
+            time.sleep(1)
             
-        # thread = threading.Thread(
-        #     target=self._movement_loop,
-        #     daemon=True
-        # )
+        thread = threading.Thread(
+            target=self._movement_loop,
+            daemon=True
+        )
 
-        # thread.start()
+        thread.start()
 
     def _movement_loop(self):
         """
@@ -110,83 +107,36 @@ class TelloDrone(DroneController):
                 if frame is None:
                     continue
 
-                self.frame_count += 1
-                ai_processing_required = False
+                # self.frame_count += 1
+                # ai_processing_required = False
 
                 # Frame sampling
-                if self.frame_count % self.SAMPLING_RATE == 0:
-                    ai_processing_required = True
+                # if self.frame_count % self.SAMPLING_RATE == 0:
+                #     ai_processing_required = True
 
                 # (optional) downscale frame for faster detection
-                small_frame = cv2.resize(frame, (320, 240))
-                gray = cv2.cvtColor(small_frame, cv2.COLOR_BGR2GRAY)
-                gray = cv2.GaussianBlur(gray, (21,21), 0)
+                # small_frame = cv2.resize(frame, (320, 240))
+                # gray = cv2.cvtColor(small_frame, cv2.COLOR_BGR2GRAY)
+                # gray = cv2.GaussianBlur(gray, (21,21), 0)
 
-                if ai_processing_required:
-                    if self.prev_gray is not None:
-                        motion = self.detect_motion(self.prev_gray, gray)
+                # if ai_processing_required:
+                #     if self.prev_gray is not None:
+                #         motion = self.detect_motion(self.prev_gray, gray)
 
-                        if motion:
-                            # TODO: Change to passing frame to AI model instead of just printing
-                            print("Motion detected → sending to AI model")
+                #         if motion:
+                #             # TODO: Change to passing frame to AI model instead of just printing
+                #             print("Motion detected → sending to AI model")
 
-                            # apply adaptive sampling for next 3 seconds
-                            self.motion_timeout = time.time() + 3
-                            self.SAMPLING_RATE = 3
+                #             # apply adaptive sampling for next 3 seconds
+                #             self.motion_timeout = time.time() + 3
+                #             self.SAMPLING_RATE = 3
+                #         else:
+                #             self.SAMPLING_RATE = 10
 
-                            # AI inference
-                            # persons = self.detector.detect(small_frame)
+                #     self.prev_gray = gray
 
-                            # if persons:
-                            #     print(f"{len(persons)} person(s) detected")
-                            # else:
-                            #     print("No person detected")
-
-                            # h, w = frame.shape[:2]
-                            # scale_x = w / 320
-                            # scale_y = h / 240
-
-                            # # draw bounding boxes
-                            # for p in persons:
-                            #     x1, y1, x2, y2 = map(int, p["bbox"])
-
-                            #     # scale back to original frame size
-                            #     x1 = int(x1 * scale_x)
-                            #     x2 = int(x2 * scale_x)
-                            #     y1 = int(y1 * scale_y)
-                            #     y2 = int(y2 * scale_y)
-
-                            #     cv2.rectangle(
-                            #         frame,
-                            #         (x1, y1),
-                            #         (x2, y2),
-                            #         (0,255,0),
-                            #         2
-                            #     )
-
-                            #     cv2.putText(
-                            #         frame,
-                            #         "Person",
-                            #         (x1, y1-10),
-                            #         cv2.FONT_HERSHEY_SIMPLEX,
-                            #         0.5,
-                            #         (0,255,0),
-                            #         2
-                            #     )
-
-                            # # Ensure pictures directory exists
-                            # os.makedirs("pictures", exist_ok=True)
-                            # # Save the frame as a JPEG (or PNG)
-                            # filename = f"pictures/frame_{int(time.time())}_{self.frame_count}.jpg"
-                            # cv2.imwrite(filename, cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
-                            # print(f"Frame saved to {filename}")
-                        else:
-                            self.SAMPLING_RATE = 10
-
-                    self.prev_gray = gray
-
-                if time.time() > self.motion_timeout:
-                    self.SAMPLING_RATE = 10
+                # if time.time() > self.motion_timeout:
+                #     self.SAMPLING_RATE = 10
 
                 rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                 _, jpeg = cv2.imencode('.jpg', rgb_frame)
