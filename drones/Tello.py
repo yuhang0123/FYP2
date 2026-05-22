@@ -1,5 +1,6 @@
 import threading
 import time
+import logging
 import cv2
 from djitellopy import tello
 from .Drone_Controller import DroneController
@@ -17,6 +18,7 @@ class TelloDrone(DroneController):
 
         self.frame_queue = queue.Queue(maxsize=5)
         self.result_queue = queue.Queue(maxsize=5)
+        self.frame_reader = None
 
     def get_battery(self):
         return self.drone.get_battery()
@@ -46,10 +48,10 @@ class TelloDrone(DroneController):
             time.sleep(5)
             self.drone.takeoff()
 
-            # self.drone.move_up(50)
+            self.drone.move_up(120)
             time.sleep(1)
 
-            # self.drone.move_forward(20)
+        #     # self.drone.move_forward(20)
             time.sleep(1)
 
         thread = threading.Thread(target=self._movement_loop, daemon=True)
@@ -59,9 +61,9 @@ class TelloDrone(DroneController):
         """
         Move drone left and right 5 times while adjusting yaw so the camera always faces the middle region.
         """
-        cycles = 5
-        steps = 10
-        move_distance = 30
+        cycles = 10
+        steps = 5
+        move_distance = 20
         # yaw_angle = 5
 
         for _ in range(cycles):
@@ -81,6 +83,8 @@ class TelloDrone(DroneController):
                     return
                 time.sleep(0.2)
 
+            # self.drone.move_forward(50)
+
             # RIGHT → LEFT
             for _ in range(steps):
                 if self.shutdown_event.is_set():
@@ -92,12 +96,47 @@ class TelloDrone(DroneController):
                 except Exception:
                     return
                 time.sleep(0.2)
+            
+            # self.drone.move_forward(50)
+
+    # def _movement_loop(self):
+    #     """
+    #     Keep drone alive forever until Ctrl+C.
+    #     """
+
+    #     try:
+    #         while not self.shutdown_event.is_set():
+
+    #             # Example hover behavior
+    #             time.sleep(1)
+
+    #             # Optional tiny movement to prevent idle timeout
+    #             # with self.drone_lock:
+    #             #     self.drone.send_rc_control(0, 0, 0, 0)
+
+    #     except KeyboardInterrupt:
+    #         print("Keyboard interrupt received.")
+
+    #     finally:
+    #         print("Landing drone...")
+    #         with self.drone_lock:
+    #             self.drone.land()
+    #             self.drone.streamoff()
 
     def gen_video_stream(self):
-        frame_reader = self.drone.get_frame_read()
+        # Use a cached frame_reader if prepared, otherwise attempt to prepare one now.
+        if self.frame_reader is None:
+            try:
+                self.frame_reader = self.drone.get_frame_read()
+            except Exception as e:
+                logging.exception("Failed to open video frame reader")
+                return
+
+        frame_reader = self.frame_reader
 
         try:
             while not self.shutdown_event.is_set():
+                t0 = time.time()
                 frame = frame_reader.frame
 
                 if frame is None:
@@ -108,12 +147,30 @@ class TelloDrone(DroneController):
 
                 yield (
                     b'--frame\r\n'
-                    b'Content-Type: image/jpeg\r\n\r\n'
+                    + f'X-Timestamp: {t0}\r\n'.encode()
+                    + b'Content-Type: image/jpeg\r\n\r\n'
                     + jpeg.tobytes()
                     + b'\r\n'
                 )
         finally:
+            # Do not crash on generator close; keep frame_reader for reuse.
             pass
+
+    def prepare_frame_reader(self) -> bool:
+        """
+        Attempt to open the underlying frame reader and cache it.
+        Returns True on success, False on failure (and logs the exception).
+        """
+        if self.frame_reader is not None:
+            return True
+
+        try:
+            self.frame_reader = self.drone.get_frame_read()
+            return True
+        except Exception:
+            logging.exception("Failed to prepare Tello frame reader")
+            self.frame_reader = None
+            return False
 
     def detect_motion(self, prev, curr):
         diff = cv2.absdiff(prev, curr)
