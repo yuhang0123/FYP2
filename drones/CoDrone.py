@@ -328,9 +328,11 @@ class CodroneEduDrone(DroneController):
         
         return {
             "drone_type": "CoDrone EDU",
+            "connected": self.drone is not None,
+            "battery": self.get_battery(),
             "flight_status": flight_status,
             "is_flying": self.is_flying,
             "case_status": case_status,
             "case_running": self.case_running,
-            "connected": self.drone is not None
+            "timestamp": time.time()
         }

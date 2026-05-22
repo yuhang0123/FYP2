@@ -23,11 +23,11 @@ from fastapi.responses import StreamingResponse, JSONResponse
 asyncio.sleep = _original_asyncio_sleep
 
 tello_drone = TelloDrone()
-# codrone = CodroneEduDrone()
+codrone = CodroneEduDrone()
 
 def _handle_sigint(_sig, _frame):
     tello_drone.shutdown_event.set()
-    # codrone.shutdown_event.set()
+    codrone.shutdown_event.set()
     signal.raise_signal(signal.SIGTERM)
 
 signal.signal(signal.SIGINT, _handle_sigint)
@@ -36,24 +36,24 @@ signal.signal(signal.SIGINT, _handle_sigint)
 async def lifespan(app: FastAPI):
     # Connect both drones
     tello_connected = tello_drone.connect()
-    # codrone_connected = codrone.connect()
+    codrone_connected = codrone.connect()
     
     if not tello_connected:
         print("Tello connection failed")
-    # if not codrone_connected:
-    #     print("CoDrone connection failed")
+    if not codrone_connected:
+        print("CoDrone connection failed")
 
     tello_drone.start_status_polling()
-    # codrone.start_status_polling()
+    codrone.start_status_polling()
 
-    # tello_thread = threading.Thread(target=tello_drone.start_movement, daemon=True)
+    tello_thread = threading.Thread(target=tello_drone.start_movement, daemon=True)
 
-    # tello_thread.start()
+    tello_thread.start()
 
     yield
 
     tello_drone.shutdown_event.set()
-    # codrone.shutdown_event.set()
+    codrone.shutdown_event.set()
 
 app = FastAPI(lifespan=lifespan)
 

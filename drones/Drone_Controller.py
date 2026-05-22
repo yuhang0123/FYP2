@@ -41,8 +41,11 @@ class DroneController:
 
     def get_status(self):
         return {
+            "drone_type": "Tello Drone",
+            "connected": self.drone is not None,
             "battery": self.battery_level,
             "damage": self.damage_status,
             "health": self.health_status,
+            "altitude": self.drone.get_height(),
             "timestamp": time.time()
         }
