@@ -8,8 +8,7 @@ class DroneController:
         self.shutdown_event = threading.Event()
 
         self.battery_level = 0
-        self.damage_status = "OK"
-        self.health_status = "Unknown"
+        self.health_status = "Disconnected"
 
     def start_status_polling(self):
         thread = threading.Thread(
@@ -44,7 +43,6 @@ class DroneController:
             "drone_type": "Tello Drone",
             "connected": self.drone is not None,
             "battery": self.battery_level,
-            "damage": self.damage_status,
             "health": self.health_status,
             "altitude": self.drone.get_height(),
             "timestamp": time.time()

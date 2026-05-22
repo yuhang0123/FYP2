@@ -320,19 +320,13 @@ class CodroneEduDrone(DroneController):
         Returns:
             dict: Status information including flight state, case status, and battery
         """
-        with self.flight_lock:
-            flight_status = "airborne" if self.is_flying else "grounded"
-        
-        with self.case_lock:
-            case_status = "running" if self.case_running else "idle"
         
         return {
             "drone_type": "CoDrone EDU",
             "connected": self.drone is not None,
             "battery": self.get_battery(),
-            "flight_status": flight_status,
+            "health": "Connected" if self.drone is not None else "Disconnected",
+            "altitude": self.drone.get_height(),
             "is_flying": self.is_flying,
-            "case_status": case_status,
-            "case_running": self.case_running,
             "timestamp": time.time()
         }
