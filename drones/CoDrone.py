@@ -312,3 +312,25 @@ class CodroneEduDrone(DroneController):
             
         except Exception as e:
             print(f"CoDrone: Error in case 4: {e}")
+
+    def get_status(self):
+        """
+        Get the current status of the CoDrone EDU.
+        
+        Returns:
+            dict: Status information including flight state, case status, and battery
+        """
+        with self.flight_lock:
+            flight_status = "airborne" if self.is_flying else "grounded"
+        
+        with self.case_lock:
+            case_status = "running" if self.case_running else "idle"
+        
+        return {
+            "drone_type": "CoDrone EDU",
+            "flight_status": flight_status,
+            "is_flying": self.is_flying,
+            "case_status": case_status,
+            "case_running": self.case_running,
+            "connected": self.drone is not None
+        }
