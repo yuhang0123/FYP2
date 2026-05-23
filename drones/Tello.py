@@ -5,6 +5,7 @@ import cv2
 from djitellopy import tello
 from .Drone_Controller import DroneController
 import queue
+import msvcrt
 
 class TelloDrone(DroneController):
     SAMPLING_RATE = 10
@@ -47,8 +48,10 @@ class TelloDrone(DroneController):
 
             time.sleep(5)
             self.drone.takeoff()
+            time.sleep(2)
+            self.start_keyboard_control(50)   # enable W/S for +/-50 cm
 
-            self.drone.move_up(120)
+            # self.drone.move_up(50)
             time.sleep(1)
 
         #     # self.drone.move_forward(20)
@@ -122,6 +125,37 @@ class TelloDrone(DroneController):
     #         with self.drone_lock:
     #             self.drone.land()
     #             self.drone.streamoff()
+
+    def start_keyboard_control(self, step: int = 30):
+        thread = threading.Thread(target=self._keyboard_loop, args=(step,), daemon=True)
+        thread.start()
+
+    def _keyboard_loop(self, step: int):
+        print("Keyboard control: press 'W' to go up, 'S' to go down, 'Q' to stop keyboard control.")
+        while not self.shutdown_event.is_set():
+            if msvcrt.kbhit():
+                ch = msvcrt.getwch()
+                print(f"DEBUG: Key pressed = '{ch}' (ord={ord(ch)}), lower = '{ch.lower()}'")
+                
+                if ch.lower() == 'w':
+                    try:
+                        with self.drone_lock:
+                            self.drone.move_up(step)
+                            print(f"Moved up {step} cm")
+                    except Exception as e:
+                        print("Error moving up:", e)
+                elif ch.lower() == 's':
+                    try:
+                        with self.drone_lock:
+                            self.drone.move_down(step)
+                            print(f"Moved down {step} cm")
+                    except Exception as e:
+                        print("Error moving down:", e)
+                elif ch.lower() == 'q':
+                    print("Stopping keyboard control.")
+                    break
+            else:
+                time.sleep(0.05)
 
     def gen_video_stream(self):
         # Use a cached frame_reader if prepared, otherwise attempt to prepare one now.
