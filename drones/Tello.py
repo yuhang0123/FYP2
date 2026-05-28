@@ -42,7 +42,7 @@ class TelloDrone(DroneController):
         with self.drone_lock:
             battery = self.drone.get_battery()
             print(f"Drone battery: {battery}%")
-            if battery < 20:
+            if battery < 10:
                 print("Battery too low for takeoff.")
                 return
 
@@ -80,7 +80,7 @@ class TelloDrone(DroneController):
                     return
                 try:
                     with self.drone_lock:
-                        self.drone.move_right(move_distance)
+                        self.drone.move_left(move_distance)
                         # self.drone.rotate_counter_clockwise(yaw_angle)
                 except Exception:
                     return
@@ -94,7 +94,7 @@ class TelloDrone(DroneController):
                     return
                 try:
                     with self.drone_lock:
-                        self.drone.move_left(move_distance)
+                        self.drone.move_right(move_distance)
                         # self.drone.rotate_clockwise(yaw_angle)
                 except Exception:
                     return
