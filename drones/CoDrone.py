@@ -51,7 +51,6 @@ class CodroneEduDrone(DroneController):
             case_handlers = {
                 "lost": self._case_lost,
                 "waving": self._case_waving,
-                "violence": self._case_violence,
                 "falling": self._case_falling
             }
             handler = case_handlers.get(case_type)
@@ -196,31 +195,41 @@ class CodroneEduDrone(DroneController):
             print("CoDrone: Flying forward while ascending...")
 
             # Small movement bursts improve stability
-            for step in range(20):
+            for step in range(25):
 
-                print(f"Movement Step {step + 1}/20")
+                print(f"Movement Step {step + 1}/25")
 
                 with self.drone_lock:
 
-                    if step < 6:
-                        self.drone.set_throttle(5)
-                        self.drone.move(duration=0.2)
-
-                        self.drone.set_throttle(0)
-                    
-                    else:
+                    if step < 10:
                         # Move forward
-                        self.drone.set_pitch(50)
-
-                        # Slowly increase altitude
-                        # self.drone.set_throttle(25)
+                        self.drone.set_pitch(35)
 
                         # Small movement duration
                         self.drone.move(duration=0.2)
 
                         # Stop movement briefly
                         self.drone.set_pitch(0)
-                        # self.drone.set_throttle(0)
+                        self.drone.set_throttle(0)
+                    elif step < 15: 
+                        print("Turning")
+                        # Turn drone with 180 degree within 10 to 15 steps
+                        self.drone.set_yaw(80)
+                        self.drone.move(duration=0.2)
+
+                        # Stop movement briefly
+                        self.drone.set_yaw(0)
+                        self.drone.set_throttle(0)
+                    else:
+                        # Move forward
+                        self.drone.set_pitch(35)
+
+                        # Small movement duration
+                        self.drone.move(duration=0.2)
+
+                        # Stop movement briefly
+                        self.drone.set_pitch(0)
+                        self.drone.set_throttle(0)
 
                 # Small pause improves BLE stability
                 time.sleep(0.2)
@@ -240,6 +249,7 @@ class CodroneEduDrone(DroneController):
             # =====================================================
             # STEP 3: STOP LED FLASHING
             # =====================================================
+            time.sleep(1)
             stop_flashing.set()
             flash_thread.join(timeout=1)
 
@@ -282,7 +292,6 @@ class CodroneEduDrone(DroneController):
                 self._safe_land()
             except:
                 pass
-
 
     def _case_waving(self):
         """Case 2: Waving (Ask for help) - Flash green light"""
@@ -321,67 +330,7 @@ class CodroneEduDrone(DroneController):
         flash_thread.start()
 
         try:
-
-            # =====================================================
-            # STEP 1: FORWARD + ASCENDING MOVEMENT
-            # =====================================================
-            # print("CoDrone: Flying forward while ascending...")
-
-            # # Small movement bursts improve stability
-            # for step in range(25):
-
-            #     print(f"Movement Step {step + 1}/25")
-
-            #     with self.drone_lock:
-
-            #         if step < 10:
-            #             # Move forward
-            #             self.drone.set_pitch(35)
-
-            #             # Small movement duration
-            #             self.drone.move(duration=0.2)
-
-            #             # Stop movement briefly
-            #             self.drone.set_pitch(0)
-            #             self.drone.set_throttle(0)
-            #         elif step < 15: 
-            #             print("Turning")
-            #             # Turn drone with 180 degree within 10 to 15 steps
-            #             self.drone.set_yaw(80)
-            #             self.drone.move(duration=0.2)
-
-            #             # Stop movement briefly
-            #             self.drone.set_yaw(0)
-            #             self.drone.set_throttle(0)
-            #         else:
-            #             # Move forward
-            #             self.drone.set_pitch(35)
-
-            #             # Small movement duration
-            #             self.drone.move(duration=0.2)
-
-            #             # Stop movement briefly
-            #             self.drone.set_pitch(0)
-            #             self.drone.set_throttle(0)
-
-            #     # Small pause improves BLE stability
-            #     time.sleep(0.2)
-
-            # print("CoDrone: Forward ascent complete")
-
-            # # =====================================================
-            # # STEP 2: HOVER / STABILIZE
-            # # =====================================================
-            # print("CoDrone: Stabilizing before landing...")
-
-            # with self.drone_lock:
-            #     self.drone.hover()
-
-            # time.sleep(3)
-
-            # =====================================================
-            # STEP 3: STOP LED FLASHING
-            # =====================================================
+            time.sleep(1)
             stop_flashing.set()
             flash_thread.join(timeout=1)
 
@@ -391,9 +340,6 @@ class CodroneEduDrone(DroneController):
             except:
                 pass
 
-            # =====================================================
-            # STEP 4: LAND
-            # =====================================================
             print("CoDrone: Landing...")
 
             self._safe_land()
@@ -424,48 +370,6 @@ class CodroneEduDrone(DroneController):
                 self._safe_land()
             except:
                 pass
-
-
-    def _case_violence(self):
-        """Case 3: Violence - Flash red light (urgent pattern)"""
-        print("CoDrone: Case 3 - Violence")
-        
-        try:
-            # for freq in range(700):
-            #     with self.drone_lock:
-            #         self.drone.drone_buzzer(freq, 80)
-            #         # self.drone.controller_buzzer(400,300)
-            #     time.sleep(0.05)
-
-            # for freq in range(1400, 700, -100):
-            #     with self.drone_lock:
-            #         self.drone.drone_buzzer(freq, 80)
-            #         # self.drone.controller_buzzer(400,300)
-            #     time.sleep(0.05)
-            # self.drone.controller_buzzer(400,300)
-            # Flash red light with urgent buzzer pattern (10 times)
-            for i in range(10):
-                with self.drone_lock:
-                    # Red light ON
-                    self.drone.set_drone_LED(255, 0, 0, 100)  # Red
-                    
-                    # Urgent buzzer sound (alternating high/low tones for alarm effect)
-                    if i % 2 == 0:
-                        self.drone.drone_buzzer(800, 150)
-                    else:
-                        self.drone.drone_buzzer(1200, 150)
-                    
-                time.sleep(0.2)
-                
-                with self.drone_lock:
-                    # Red light OFF
-                    self.drone.set_drone_LED(0, 0, 0, 100)  # Off
-                time.sleep(0.2)
-            
-            print("CoDrone: Case 3 complete")
-            
-        except Exception as e:
-            print(f"CoDrone: Error in case 3: {e}")
 
 
     def _case_falling(self):
@@ -505,66 +409,7 @@ class CodroneEduDrone(DroneController):
         flash_thread.start()
 
         try:
-
-            # =====================================================
-            # STEP 1: FORWARD + ASCENDING MOVEMENT
-            # =====================================================
-            # print("CoDrone: Flying forward while ascending...")
-
-            # Small movement bursts improve stability
-            # for step in range(10):
-
-            #     print(f"Movement Step {step + 1}/10")
-
-            #     with self.drone_lock:
-
-            #         if step < 10:
-            #             # Move forward
-            #             self.drone.set_pitch(35)
-
-            #             # Small movement duration
-            #             self.drone.move(duration=0.2)
-
-            #             # Stop movement briefly
-            #             self.drone.set_pitch(0)
-            #             self.drone.set_throttle(0)
-            #         elif step < 15: 
-            #             # Turn drone with 180 degree within 10 to 15 steps
-            #             self.drone.set_yaw(80)
-            #             self.drone.move(duration=0.2)
-
-            #             # Stop movement briefly
-            #             self.drone.set_yaw(0)
-            #             self.drone.set_throttle(0)
-            #         else:
-            #             # Move forward
-            #             self.drone.set_pitch(35)
-
-            #             # Small movement duration
-            #             self.drone.move(duration=0.2)
-
-            #             # Stop movement briefly
-            #             self.drone.set_pitch(0)
-            #             self.drone.set_throttle(0)
-
-            #     # Small pause improves BLE stability
-            #     time.sleep(0.2)
-
-            # print("CoDrone: Forward ascent complete")
-
-            # # =====================================================
-            # # STEP 2: HOVER / STABILIZE
-            # # =====================================================
-            # print("CoDrone: Stabilizing before landing...")
-
-            # with self.drone_lock:
-            #     self.drone.hover()
-
-            # time.sleep(3)
-
-            # =====================================================
-            # STEP 3: STOP LED FLASHING
-            # =====================================================
+            time.sleep(1)
             stop_flashing.set()
             flash_thread.join(timeout=1)
 
@@ -574,9 +419,6 @@ class CodroneEduDrone(DroneController):
             except:
                 pass
 
-            # =====================================================
-            # STEP 4: LAND
-            # =====================================================
             print("CoDrone: Landing...")
 
             self._safe_land()

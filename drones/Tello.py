@@ -51,10 +51,6 @@ class TelloDrone(DroneController):
             time.sleep(2)
             self.start_keyboard_control(50)   # enable W/S for +/-50 cm
 
-            # self.drone.move_up(50)
-            time.sleep(1)
-
-        #     # self.drone.move_forward(20)
             time.sleep(1)
 
         thread = threading.Thread(target=self._movement_loop, daemon=True)
@@ -64,10 +60,9 @@ class TelloDrone(DroneController):
         """
         Move drone left and right 5 times while adjusting yaw so the camera always faces the middle region.
         """
-        cycles = 10
+        cycles = 30
         steps = 5
-        move_distance = 20
-        # yaw_angle = 5
+        move_distance = 15
 
         for _ in range(cycles):
 
@@ -81,12 +76,9 @@ class TelloDrone(DroneController):
                 try:
                     with self.drone_lock:
                         self.drone.move_left(move_distance)
-                        # self.drone.rotate_counter_clockwise(yaw_angle)
                 except Exception:
                     return
                 time.sleep(0.2)
-
-            # self.drone.move_forward(50)
 
             # RIGHT → LEFT
             for _ in range(steps):
@@ -95,36 +87,9 @@ class TelloDrone(DroneController):
                 try:
                     with self.drone_lock:
                         self.drone.move_right(move_distance)
-                        # self.drone.rotate_clockwise(yaw_angle)
                 except Exception:
                     return
                 time.sleep(0.2)
-            
-            # self.drone.move_forward(50)
-
-    # def _movement_loop(self):
-    #     """
-    #     Keep drone alive forever until Ctrl+C.
-    #     """
-
-    #     try:
-    #         while not self.shutdown_event.is_set():
-
-    #             # Example hover behavior
-    #             time.sleep(1)
-
-    #             # Optional tiny movement to prevent idle timeout
-    #             # with self.drone_lock:
-    #             #     self.drone.send_rc_control(0, 0, 0, 0)
-
-    #     except KeyboardInterrupt:
-    #         print("Keyboard interrupt received.")
-
-    #     finally:
-    #         print("Landing drone...")
-    #         with self.drone_lock:
-    #             self.drone.land()
-    #             self.drone.streamoff()
 
     def start_keyboard_control(self, step: int = 30):
         thread = threading.Thread(target=self._keyboard_loop, args=(step,), daemon=True)
@@ -205,22 +170,3 @@ class TelloDrone(DroneController):
             logging.exception("Failed to prepare Tello frame reader")
             self.frame_reader = None
             return False
-
-    def detect_motion(self, prev, curr):
-        diff = cv2.absdiff(prev, curr)
-        thresh = cv2.threshold(diff, 25, 255, cv2.THRESH_BINARY)[1]
-
-        h, w = thresh.shape
-        grid_h = h // 3
-        grid_w = w // 3
-
-        for i in range(3):
-            for j in range(3):
-                region = thresh[
-                    i*grid_h:(i+1)*grid_h,
-                    j*grid_w:(j+1)*grid_w
-                ]
-                if cv2.countNonZero(region) > 500:
-                    return True
-
-        return False
